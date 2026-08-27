@@ -33,11 +33,11 @@ graph LR
 
     subgraph "Host"
         IDE["Kiro / AI IDE"]
-        Vol[("Docker Volume<br/>surrealdb-data")]
+        Dir[("./data/<br/>local directory")]
     end
 
     IDE -->|"docker exec -i<br/>stdin/stdout JSON-RPC"| MCP
-    SDB ---|"persistent storage"| Vol
+    SDB ---|"persistent storage<br/>(bind mount)"| Dir
 ```
 
 **Architecture:**
@@ -46,7 +46,7 @@ graph LR
 - The MCP server is pre-installed inside the container but not always running
 - When your IDE needs to talk to the database, it spawns the MCP server via `docker exec -i`, communicating over stdin/stdout (JSON-RPC)
 - The MCP server connects to SurrealDB over WebSocket inside the container, executes the operation, and returns the result
-- Data persists across container restarts via a Docker named volume
+- Data persists across container restarts in the `./data/` directory (bind mount)
 
 ## Prerequisites
 
@@ -141,18 +141,19 @@ docker compose up -d --build
 
 ## Port Mapping
 
-By default, the container maps **host port 8000** to **container port 8000**.
+By default, the container maps **host port 8000** to **container port 8000**. The host port is configurable via `SURREALDB_PORT` in `.env`.
 
 - SurrealDB HTTP API: `http://localhost:8000`
 - SurrealDB WebSocket: `ws://localhost:8000`
 - [Surrealist](https://surrealist.app/) UI: connect to `http://localhost:8000`
 
-To change the host port, edit `docker-compose.yml`:
+To change the host port, set `SURREALDB_PORT` in `.env`:
 
-```yaml
-ports:
-  - "YOUR_PORT:8000"
+```env
+SURREALDB_PORT=8001
 ```
+
+Then restart: `docker compose down && docker compose up -d`
 
 ## Useful Commands
 
@@ -170,7 +171,8 @@ docker compose logs -f
 docker compose up -d --build
 
 # Reset all data (destructive!)
-docker compose down -v
+docker compose down
+rm -rf ./data
 docker compose up -d
 
 # Check container health
@@ -186,14 +188,25 @@ docker exec -it surrealdb-mcp surreal sql \
   --namespace default --database default
 ```
 
+## Data Storage
+
+Database files are stored in the `./data/` directory (bind mount). This means:
+
+- Data survives container restarts and rebuilds
+- You can copy the `data/` folder to another machine to transfer the database
+- The `data/` directory is git-ignored by default — don't commit binary DB files
+
+To move your database to another machine, just copy the entire project directory (including `data/`).
+
 ## Project Structure
 
 ```
 surrealdb-mcp-docker/
   .env.example         # Default configuration (copy to .env)
   .gitignore
+  data/                # SurrealKV database files (git-ignored, created on first run)
   Dockerfile           # Multi-stage: SurrealDB binary + Node.js + MCP server
-  docker-compose.yml   # Service definition with persistent volume
+  docker-compose.yml   # Service definition with bind mount storage
   init.surql           # Namespace/database/user initialization
   LICENSE              # MIT
   README.md
@@ -216,10 +229,10 @@ surrealdb-mcp-docker/
 docker compose logs --tail 20
 ```
 
-Common causes: port conflict, corrupt data volume (fix: `docker compose down -v && docker compose up -d`).
+Common causes: port conflict, corrupt data (fix: `docker compose down && rm -rf ./data && docker compose up -d`).
 
 **MCP server can't authenticate:**
-Make sure the credentials in your IDE's MCP config match the `.env` file. If you changed credentials after initial setup, reset the volume: `docker compose down -v && docker compose up -d`.
+Make sure the credentials in your IDE's MCP config match the `.env` file. If you changed credentials after initial setup, reset the data: `docker compose down && rm -rf ./data && docker compose up -d`.
 
 **Port already in use:**
 Change the host port in `docker-compose.yml` and update the test script and IDE config accordingly.

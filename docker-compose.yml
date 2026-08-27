@@ -4,20 +4,17 @@ services:
     container_name: surrealdb-mcp
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${SURREALDB_PORT:-8000}:8000"
     environment:
       - SURREALDB_USER=${SURREALDB_USER:-root}
       - SURREALDB_PASS=${SURREALDB_PASS:-root}
       - SURREALDB_NS=${SURREALDB_NS:-default}
       - SURREALDB_DB=${SURREALDB_DB:-default}
     volumes:
-      - surrealdb-data:/data
+      - ./data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
-
-volumes:
-  surrealdb-data:

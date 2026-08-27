@@ -1,6 +1,7 @@
 #!/bin/bash
 
 CONTAINER_NAME="surrealdb-mcp"
+HOST_PORT="${SURREALDB_PORT:-8000}"
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
@@ -22,12 +23,12 @@ fi
 
 # --- Check 2: SurrealDB health endpoint ---
 echo -n "[2/3] Checking SurrealDB health endpoint... "
-HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/health 2>/dev/null || echo "000")
+HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:${HOST_PORT}/health 2>/dev/null || echo "000")
 if [ "$HTTP_CODE" = "200" ]; then
   echo -e "${GREEN}OK${NC} (HTTP $HTTP_CODE)"
 else
   echo -e "${RED}FAIL${NC} (HTTP $HTTP_CODE)"
-  echo "  SurrealDB is not responding on port 8000."
+  echo "  SurrealDB is not responding on port ${HOST_PORT}."
   echo "  Check logs with: docker compose logs"
   exit 1
 fi
