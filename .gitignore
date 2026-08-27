@@ -1,0 +1,11 @@
+# Environment variables (contains credentials)
+.env
+
+# Node
+node_modules/
+
+# Docker volumes (if stored locally)
+data/
+
+# OS files
+.DS_Store
